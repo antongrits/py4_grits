@@ -68,7 +68,11 @@ def filter_habits(habits, query):
 
 
 def marked_dates(rows):
-    return {date.fromisoformat(row["date"]) for row in rows if row["date"] is not None}
+    return {
+        date.fromisoformat(row["date"])
+        for row in rows
+        if row["date"] is not None
+    }
 
 
 def get_habit(connection, user_id, habit_id, day):

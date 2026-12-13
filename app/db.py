@@ -88,7 +88,8 @@ def remove_habit(connection, user_id, habit_id):
 
 def owns_habit(connection, user_id, habit_id):
     owner = connection.execute(
-        "SELECT 1 FROM habits WHERE id = ? AND user_id = ?", (habit_id, user_id)
+        "SELECT 1 FROM habits WHERE id = ? AND user_id = ?",
+        (habit_id, user_id),
     ).fetchone()
     return owner is not None
 

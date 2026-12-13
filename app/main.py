@@ -33,7 +33,9 @@ from .schemas import (
 APP_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=APP_DIR / "templates")
 web = APIRouter(include_in_schema=False)
-api = APIRouter(prefix="/api", responses={401: {"description": "Требуется вход."}})
+api = APIRouter(
+    prefix="/api", responses={401: {"description": "Требуется вход."}}
+)
 HabitId = Annotated[int, PathParameter(ge=1, le=2**63 - 1)]
 
 
@@ -69,7 +71,9 @@ def require_api_csrf(
         str | None,
         Security(APIKeyHeader(
             name="X-CSRF-Token",
-            description="Войдите на сайте и скопируйте токен из GET /api/csrf.",
+            description=(
+                "Войдите на сайте и скопируйте токен из GET /api/csrf."
+            ),
             auto_error=False,
         )),
     ],
@@ -78,7 +82,9 @@ def require_api_csrf(
         raise HTTPException(403, "Требуется действующий токен CSRF.")
 
 
-def require_form_csrf(request: Request, csrf_token: Annotated[str, Form()] = ""):
+def require_form_csrf(
+    request: Request, csrf_token: Annotated[str, Form()] = ""
+):
     if not auth.valid_csrf(request, csrf_token):
         raise HTTPException(
             403, "Форма устарела. Обновите страницу и повторите действие."
@@ -92,7 +98,9 @@ WEB_CSRF = [Depends(require_web_user), Depends(require_form_csrf)]
 API_CSRF = [Depends(require_api_csrf)]
 
 
-def credentials_form(request, template, username_value="", error=None, status_code=200):
+def credentials_form(
+    request, template, username_value="", error=None, status_code=200
+):
     return render(
         request,
         template,
@@ -110,7 +118,9 @@ def login_page(request: Request):
 
 
 @web.post("/login", dependencies=FORM_CSRF)
-def login(request: Request, username: FormValue = "", password: FormValue = ""):
+def login(
+    request: Request, username: FormValue = "", password: FormValue = ""
+):
     user = None
     try:
         credentials = Credentials(username=username, password=password)
@@ -141,7 +151,9 @@ def register_page(request: Request):
 
 
 @web.post("/register", dependencies=FORM_CSRF)
-def register(request: Request, username: FormValue = "", password: FormValue = ""):
+def register(
+    request: Request, username: FormValue = "", password: FormValue = ""
+):
     try:
         credentials = Credentials(username=username, password=password)
     except ValidationError:
@@ -150,7 +162,8 @@ def register(request: Request, username: FormValue = "", password: FormValue = "
             "register.html",
             username,
             "Имя должно содержать 3–32 латинские буквы, цифры, "
-            "дефисы или подчёркивания. Пароль должен содержать 8–128 символов.",
+            "дефисы или подчёркивания. "
+            "Пароль должен содержать 8–128 символов.",
             400,
         )
 
@@ -226,12 +239,17 @@ def new_habit(request: Request, user_id: WebUser):
 
 @web.post("/habits", dependencies=WEB_CSRF)
 def create_habit(
-    request: Request, user_id: WebUser, title: FormValue = "", goal: FormValue = ""
+    request: Request,
+    user_id: WebUser,
+    title: FormValue = "",
+    goal: FormValue = "",
 ):
     values = {"title": title, "goal": goal}
     payload, errors = validate_habit_form(values)
     if errors:
-        return habit_form(request, values=values, errors=errors, status_code=422)
+        return habit_form(
+            request, values=values, errors=errors, status_code=422
+        )
     with db.connect(request.app.state.database_path) as connection:
         db.add_habit(connection, user_id, payload.title, payload.goal)
     return redirect(request, "dashboard")
@@ -248,7 +266,9 @@ def habit_detail(request: Request, user_id: WebUser, habit_id: HabitId):
 @web.get("/habits/{habit_id:int}/edit", response_class=HTMLResponse)
 def edit_habit(request: Request, user_id: WebUser, habit_id: HabitId):
     with db.connect(request.app.state.database_path) as connection:
-        habit = services.get_habit(connection, user_id, habit_id, services.today())
+        habit = services.get_habit(
+            connection, user_id, habit_id, services.today()
+        )
     return habit_form(request, habit)
 
 
@@ -267,7 +287,9 @@ def update_habit(
         if errors:
             habit = services.get_habit(connection, user_id, habit_id, day)
             return habit_form(request, habit, values, errors, status_code=422)
-        services.update_habit(connection, user_id, habit_id, payload.model_dump(), day)
+        services.update_habit(
+            connection, user_id, habit_id, payload.model_dump(), day
+        )
     return redirect(request, "habit_detail", habit_id=habit_id)
 
 
@@ -297,7 +319,11 @@ def api_csrf(request: Request):
     return CsrfToken(csrf_token=auth.get_csrf_token(request))
 
 
-@api.get("/habits", response_model=list[HabitRead], summary="Получить список привычек")
+@api.get(
+    "/habits",
+    response_model=list[HabitRead],
+    summary="Получить список привычек",
+)
 def api_list_habits(request: Request, q: str = ""):
     user_id = request.session["user_id"]
     with db.connect(request.app.state.database_path) as connection:
@@ -312,21 +338,31 @@ def api_list_habits(request: Request, q: str = ""):
     dependencies=API_CSRF,
     summary="Создать привычку",
 )
-def api_create_habit(request: Request, response: Response, payload: HabitCreate):
+def api_create_habit(
+    request: Request, response: Response, payload: HabitCreate
+):
     user_id = request.session["user_id"]
     with db.connect(request.app.state.database_path) as connection:
-        habit_id = db.add_habit(connection, user_id, payload.title, payload.goal)
-        habit = services.get_habit(connection, user_id, habit_id, services.today())
+        habit_id = db.add_habit(
+            connection, user_id, payload.title, payload.goal
+        )
+        habit = services.get_habit(
+            connection, user_id, habit_id, services.today()
+        )
     detail_url = request.url_for("api_get_habit", habit_id=habit_id)
     response.headers["Location"] = detail_url.path
     return habit
 
 
-@api.get("/habits/{habit_id}", response_model=HabitRead, summary="Получить привычку")
+@api.get(
+    "/habits/{habit_id}", response_model=HabitRead, summary="Получить привычку"
+)
 def api_get_habit(request: Request, habit_id: HabitId):
     user_id = request.session["user_id"]
     with db.connect(request.app.state.database_path) as connection:
-        return services.get_habit(connection, user_id, habit_id, services.today())
+        return services.get_habit(
+            connection, user_id, habit_id, services.today()
+        )
 
 
 @api.patch(
@@ -335,7 +371,9 @@ def api_get_habit(request: Request, habit_id: HabitId):
     dependencies=API_CSRF,
     summary="Изменить привычку",
 )
-def api_update_habit(request: Request, habit_id: HabitId, payload: HabitUpdate):
+def api_update_habit(
+    request: Request, habit_id: HabitId, payload: HabitUpdate
+):
     with db.connect(request.app.state.database_path) as connection:
         return services.update_habit(
             connection,
@@ -365,7 +403,9 @@ def api_delete_habit(request: Request, habit_id: HabitId):
 )
 def api_checkins(request: Request, habit_id: HabitId):
     with db.connect(request.app.state.database_path) as connection:
-        return services.list_checkins(connection, request.session["user_id"], habit_id)
+        return services.list_checkins(
+            connection, request.session["user_id"], habit_id
+        )
 
 
 @api.post(
@@ -373,7 +413,10 @@ def api_checkins(request: Request, habit_id: HabitId):
     response_model=CheckinRead,
     status_code=201,
     responses={
-        200: {"model": CheckinRead, "description": "Отметка за этот день уже есть."}
+        200: {
+            "model": CheckinRead,
+            "description": "Отметка за этот день уже есть.",
+        }
     },
     dependencies=API_CSRF,
     summary="Поставить отметку за день",
@@ -420,7 +463,9 @@ def is_api_request(request):
 async def protect_api(request, call_next):
     database_id = request.app.state.database_id
     if database_id is None:
-        return JSONResponse({"detail": "Сервис ещё запускается."}, status_code=503)
+        return JSONResponse(
+            {"detail": "Сервис ещё запускается."}, status_code=503
+        )
     session_database = request.session.get("database_id")
     if request.session.get("user_id") and session_database != database_id:
         request.session.clear()
@@ -439,25 +484,35 @@ async def protect_api(request, call_next):
 
 async def habit_not_found(request, error):
     if is_api_request(request):
-        return JSONResponse({"detail": "Привычка не найдена."}, status_code=404)
+        return JSONResponse(
+            {"detail": "Привычка не найдена."}, status_code=404
+        )
     return render(request, "404.html", status_code=404)
 
 
 async def http_error(request, error):
     if error.status_code == 403 and not is_api_request(request):
         return PlainTextResponse(
-            error.detail, status_code=403, headers={"Cache-Control": "no-store"}
+            error.detail,
+            status_code=403,
+            headers={"Cache-Control": "no-store"},
         )
     if error.status_code == 303:
         return Response(status_code=303, headers=error.headers)
     return JSONResponse(
-        {"detail": error.detail}, status_code=error.status_code, headers=error.headers
+        {"detail": error.detail},
+        status_code=error.status_code,
+        headers=error.headers,
     )
 
 
-def create_app(database_path: str | Path | None = None, secret_key: str | None = None):
+def create_app(
+    database_path: str | Path | None = None, secret_key: str | None = None
+):
     if database_path is None:
-        database_path = os.environ.get("DATABASE_PATH") or APP_DIR.parent / "ritm.db"
+        database_path = (
+            os.environ.get("DATABASE_PATH") or APP_DIR.parent / "ritm.db"
+        )
     if secret_key is None:
         secret_key = os.environ.get("SESSION_SECRET")
     secure = (
@@ -468,7 +523,9 @@ def create_app(database_path: str | Path | None = None, secret_key: str | None =
     @asynccontextmanager
     async def lifespan(application):
         if not secret_key or len(secret_key.strip()) < 32:
-            raise RuntimeError("Укажите SESSION_SECRET длиной не менее 32 символов.")
+            raise RuntimeError(
+                "Укажите SESSION_SECRET длиной не менее 32 символов."
+            )
         demo_password = os.environ.get("DEMO_PASSWORD")
         demo_credentials = None
         if demo_password:

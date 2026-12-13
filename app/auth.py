@@ -24,7 +24,9 @@ def register_user(connection, credentials):
 def authenticate(connection, credentials, dummy_hash):
     user = db.find_user(connection, credentials.username)
     password_hash = user["password_hash"] if user else dummy_hash
-    password_matches = password_hasher.verify(credentials.password, password_hash)
+    password_matches = password_hasher.verify(
+        credentials.password, password_hash
+    )
     return user if password_matches else None
 
 
