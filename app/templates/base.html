@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>{% block title %}{% endblock %} · Ритм</title>
+  <link rel="stylesheet" href="{{ request.url_for('static', path='ritm.css').path }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">К содержанию</a>
+  <header class="masthead">
+    <nav class="shell masthead-inner" aria-label="Основная навигация">
+      <a class="wordmark" href="{{ request.url_for('dashboard' if username else 'login_page').path }}">Ритм</a>
+      <div class="inline">
+        <a class="nav-link" href="{{ request.url_for('swagger_ui_html').path }}" aria-label="Документация API">API</a>
+        {% if username %}
+          <form method="post" action="{{ request.url_for('logout').path }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="button" type="submit">Выйти</button>
+          </form>
+        {% endif %}
+      </div>
+    </nav>
+  </header>
+
+  <main class="shell" id="main" tabindex="-1">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

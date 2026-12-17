@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% from "_calendar.html" import date_range, day_unit, mark, today_action, week_head, week_marks with context %}
+
+{% block title %}Привычки{% endblock %}
+{% block head %}
+  <script src="{{ request.url_for('static', path='calendar.js').path }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<header class="hero">
+  <h1>Привычки</h1>
+  <a class="button button-primary" href="{{ request.url_for('new_habit').path }}">Добавить привычку</a>
+</header>
+
+<dl class="stats" aria-label="Сводка">
+  <div>
+    <dt>Всего привычек</dt>
+    <dd><strong>{{ total_habits }}</strong></dd>
+  </div>
+  <div>
+    <dt>Сделано сегодня</dt>
+    <dd><strong>{{ completed_today }}</strong> из {{ total_habits }}</dd>
+  </div>
+  <div>
+    <dt>Лучшая текущая серия</dt>
+    <dd><strong>{{ best_streak }}</strong> {{ day_unit(best_streak) }}</dd>
+  </div>
+</dl>
+
+<section aria-labelledby="calendar-title">
+  <div class="toolbar">
+    <div>
+      <h2 id="calendar-title">Календарь</h2>
+      <p class="muted week-range">{{ date_range(today.fromordinal(today.toordinal() - 6), today) }}</p>
+    </div>
+    <form class="inline search" method="get" action="{{ request.url_for('dashboard').path }}" role="search">
+      <label for="habit-search">Поиск</label>
+      <div class="search-field">
+        <input type="search" id="habit-search" name="q" value="{{ q }}" placeholder="Название или цель" autocomplete="off">
+      </div>
+      <button class="button" type="submit">Найти</button>
+      {% if q %}<a class="back-link search-reset" href="{{ request.url_for('dashboard').path }}">Сбросить</a>{% endif %}
+    </form>
+  </div>
+  <p class="form-error calendar-error" role="alert" hidden></p>
+  <div>
+    {% if habits %}
+      <div class="board-line board-head" aria-hidden="true">
+        <span>Привычка</span>
+        {{ week_head(habits[0].week, today) }}
+        <span class="row-progress">За неделю</span>
+      </div>
+      <ul class="habit-list" role="list">
+        {% for habit in habits %}
+          <li class="board-line habit-row">
+            <a class="habit-link" href="{{ request.url_for('habit_detail', habit_id=habit.id).path }}">
+              <span class="field habit-copy">
+                <span class="habit-name">{{ habit.title }}</span>
+                <span class="habit-goal">{{ habit.goal }}</span>
+                <span class="habit-streak">Текущая серия {{ habit.streak }} {{ day_unit(habit.streak) }}</span>
+              </span>
+            </a>
+            {{ week_marks(habit, today) }}
+            <div class="row-actions">
+              <span class="row-progress"><span class="visually-hidden">За неделю </span>{{ habit.week_count }} из {{ habit.week|length }}</span>
+              {{ today_action(habit) }}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty">
+        {% if total_habits %}
+          <p>Привычки не найдены.</p>
+          <a class="button" href="{{ request.url_for('dashboard').path }}">Очистить поиск</a>
+        {% else %}
+          <p>Привычек пока нет.</p>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+  {% if habits %}
+    <div class="board-foot">
+      <div class="legend">
+        <span class="legend-item">{{ mark(true) }}Выполнено</span>
+        <span class="legend-item">{{ mark(false) }}Без отметки</span>
+      </div>
+      <p class="week-total">{{ 'За неделю по результатам поиска' if q else 'За неделю' }}
+        <strong>{{ habits|sum(attribute='week_count') }}</strong> из {{ habits|length * habits[0].week|length }}
+      </p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

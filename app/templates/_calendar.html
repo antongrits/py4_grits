@@ -1,0 +1,71 @@
+{% set weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"] %}
+{% set months = ["января", "февраля", "марта", "апреля", "мая", "июня",
+                 "июля", "августа", "сентября", "октября", "ноября", "декабря"] %}
+
+{% macro month(day) -%}
+  {{ months[day.month - 1] }}
+{%- endmacro %}
+
+{% macro date_range(first, last) -%}
+  {{ first.day }}{% if first.month != last.month %} {{ month(first) }}{% endif %} — {{ last.day }} {{ month(last) }}
+{%- endmacro %}
+
+{% macro day_unit(count) -%}
+  {% if 11 <= count % 100 <= 14 %}дней
+  {%- elif count % 10 == 1 %}день
+  {%- elif 2 <= count % 10 <= 4 %}дня
+  {%- else %}дней{% endif %}
+{%- endmacro %}
+
+{% macro mark(done) -%}
+  <span class="mark{% if done %} is-done{% endif %}" aria-hidden="true">{{ "✓" if done else "−" }}</span>
+{%- endmacro %}
+
+{% macro today_action(habit, day=none) -%}
+  {% set action = "Снять отметку" if habit.done_today else "Отметить сегодня" %}
+  <form method="post" action="{{ request.url_for('uncheck_habit' if habit.done_today else 'check_habit', habit_id=habit.id).path }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if day %}
+      <button class="day-cell today" type="submit" aria-current="date"
+              aria-label="{{ action }} — {{ habit.title }}, {{ day.day }} {{ month(day) }}">
+        <time class="day-date" datetime="{{ day.isoformat() }}" aria-hidden="true">{{ weekdays[day.weekday()] }} {{ day.day }}</time>
+        {{ mark(habit.done_today) }}
+      </button>
+    {% else %}
+      <button class="button button-today" type="submit" aria-label="{{ action }} — {{ habit.title }}">{{ action }}</button>
+    {% endif %}
+  </form>
+{%- endmacro %}
+
+{% macro week_head(week, today) -%}
+  <div class="week-grid">
+    {% for entry in week %}
+      {% set day = entry.date %}
+      <time class="field day-heading{% if day == today %} today{% endif %}" datetime="{{ day.isoformat() }}">
+        <small>{{ weekdays[day.weekday()] }}</small>
+        <strong>{{ day.day }}</strong>
+      </time>
+    {% endfor %}
+  </div>
+{%- endmacro %}
+
+{% macro week_marks(habit, today) -%}
+  <div class="week-grid" role="group" aria-label="Отметки за неделю — {{ habit.title }}"
+       data-checkins="{{ request.url_for('api_mark_day', habit_id=habit.id).path }}">
+    {% for entry in habit.week %}
+      {% set day = entry.date %}
+      {% if day == today %}
+        {{ today_action(habit, day) }}
+      {% else %}
+        <span class="day-cell" data-date="{{ day.isoformat() }}"
+              data-delete="{{ request.url_for('api_unmark_day', habit_id=habit.id, checkin_date=day.isoformat()).path }}"
+              data-name="{{ habit.title }}, {{ day.day }} {{ month(day) }}"
+              data-done="{{ 'true' if entry.done else 'false' }}">
+          <time class="day-date" datetime="{{ day.isoformat() }}" aria-hidden="true">{{ weekdays[day.weekday()] }} {{ day.day }}</time>
+          {{ mark(entry.done) }}
+          <span class="visually-hidden day-status">{{ day.day }} {{ month(day) }}, {{ "выполнено" if entry.done else "без отметки" }}</span>
+        </span>
+      {% endif %}
+    {% endfor %}
+  </div>
+{%- endmacro %}

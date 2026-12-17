@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Страница не найдена{% endblock %}
+
+{% block content %}
+<section class="secondary" aria-labelledby="not-found-title">
+  <p class="muted">404</p>
+  <h1 id="not-found-title">Страница не найдена</h1>
+  {% if username %}
+    <a class="button button-primary" href="{{ request.url_for('dashboard').path }}">К привычкам</a>
+  {% else %}
+    <a class="button button-primary" href="{{ request.url_for('login_page').path }}">Ко входу</a>
+  {% endif %}
+</section>
+{% endblock %}

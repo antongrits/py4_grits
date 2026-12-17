@@ -54,13 +54,14 @@ def render(request, name, status_code=200, **context):
 
 
 def redirect(request, route, **params):
-    return RedirectResponse(request.url_for(route, **params), status_code=303)
+    path = request.url_for(route, **params).path
+    return RedirectResponse(path, status_code=303)
 
 
 def require_web_user(request: Request):
     user_id = request.session.get("user_id")
     if user_id is None:
-        location = str(request.url_for("login_page"))
+        location = request.url_for("login_page").path
         raise HTTPException(303, headers={"Location": location})
     return user_id
 

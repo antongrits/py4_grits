@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: ritm-py4-antongrits
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DEMO_PASSWORD
+        generateValue: true
+      - key: SESSION_COOKIE_SECURE
+        value: "1"

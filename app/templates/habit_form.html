@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% set page_title = "Редактирование привычки" if is_edit else "Новая привычка" %}
+{% set back_url = request.url_for('habit_detail', habit_id=habit.id).path if is_edit else request.url_for('dashboard').path %}
+{% set form_url = request.url_for('update_habit', habit_id=habit.id).path if is_edit else request.url_for('create_habit').path %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<section class="secondary" aria-labelledby="habit-form-title">
+  <a class="back-link" href="{{ back_url }}"><span aria-hidden="true">←</span> {{ "К привычке" if is_edit else "К привычкам" }}</a>
+  <h1 id="habit-form-title">{{ page_title }}</h1>
+  <form class="stack" method="post" action="{{ form_url }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="habit-title">Название</label>
+      <input id="habit-title" name="title" value="{{ values.title }}" maxlength="100" required
+             aria-describedby="title-hint{% if errors.title %} title-error{% endif %}"
+             {% if errors.title %}aria-invalid="true"{% endif %}>
+      <small class="muted" id="title-hint">До 100 символов</small>
+      {% if errors.title %}
+        <p class="form-error" id="title-error" role="alert">{{ errors.title }}</p>
+      {% endif %}
+    </div>
+    <div class="field">
+      <label for="habit-goal">Цель</label>
+      <textarea id="habit-goal" name="goal" rows="4" maxlength="300" required
+                aria-describedby="goal-hint{% if errors.goal %} goal-error{% endif %}"
+                {% if errors.goal %}aria-invalid="true"{% endif %}>{{ "\n" ~ values.goal }}</textarea>
+      <small class="muted" id="goal-hint">До 300 символов</small>
+      {% if errors.goal %}
+        <p class="form-error" id="goal-error" role="alert">{{ errors.goal }}</p>
+      {% endif %}
+    </div>
+    <button class="button button-primary" type="submit">{{ "Сохранить" if is_edit else "Добавить привычку" }}</button>
+  </form>
+</section>
+{% endblock %}

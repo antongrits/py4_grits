@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_calendar.html" import day_unit, mark, today_action, week_marks with context %}
+
+{% block title %}{{ habit.title }}{% endblock %}
+{% block head %}
+  <script src="{{ request.url_for('static', path='calendar.js').path }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<article class="secondary secondary-wide" aria-labelledby="habit-title">
+  <a class="back-link" href="{{ request.url_for('dashboard').path }}"><span aria-hidden="true">←</span> К привычкам</a>
+  <header class="detail-top">
+    <h1 id="habit-title">{{ habit.title }}</h1>
+    <a class="button" href="{{ request.url_for('edit_habit', habit_id=habit.id).path }}">Редактировать</a>
+  </header>
+
+  <section class="detail-goal" aria-labelledby="goal-title">
+    <h2 id="goal-title">Цель</h2>
+    <p>{{ habit.goal }}</p>
+  </section>
+
+  <section class="detail-calendar" aria-labelledby="habit-calendar-title">
+    <div class="detail-top">
+      <h2 id="habit-calendar-title">За неделю</h2>
+      <span class="row-progress"><span class="visually-hidden">Выполнено </span>{{ habit.week_count }} из {{ habit.week|length }}</span>
+    </div>
+    <p class="form-error calendar-error" role="alert" hidden></p>
+    {{ week_marks(habit, today) }}
+    <div class="detail-status">
+      <span class="legend-item">{{ mark(habit.done_today) }}{{ "Выполнено сегодня" if habit.done_today else "Сегодня без отметки" }}</span>
+      {{ today_action(habit) }}
+    </div>
+    <p class="muted">Текущая серия {{ habit.streak }} {{ day_unit(habit.streak) }}</p>
+  </section>
+
+  <details class="delete-confirmation">
+    <summary>Удалить привычку</summary>
+    <form class="stack" method="post" action="{{ request.url_for('delete_habit', habit_id=habit.id).path }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <p>Привычка и её отметки будут удалены.</p>
+      <button class="button button-danger" type="submit">Удалить</button>
+    </form>
+  </details>
+</article>
+{% endblock %}

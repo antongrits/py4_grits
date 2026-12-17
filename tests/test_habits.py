@@ -372,3 +372,16 @@ def test_database_reset_signs_out_previous_session(database_path, tmp_path):
         response = browser.get("/", follow_redirects=False)
         assert response.status_code == 303
         assert urlsplit(response.headers["Location"]).path == "/login"
+
+
+def test_demo_habits_are_created_on_startup(database_path, monkeypatch):
+    demo_password = token_urlsafe(16)
+    monkeypatch.setenv("DEMO_PASSWORD", demo_password)
+    app = create_app(database_path=database_path, secret_key=token_urlsafe(32))
+    with TestClient(app) as client:
+        response = submit_credentials(client, "/login", "demo", demo_password)
+        assert response.status_code == 303
+        habits = client.get("/api/habits")
+        assert habits.status_code == 200
+        assert len(habits.json()) == 3
+        assert any(habit["week_count"] > 0 for habit in habits.json())

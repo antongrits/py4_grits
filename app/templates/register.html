@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Регистрация{% endblock %}
+
+{% block content %}
+<section class="secondary" aria-labelledby="register-title">
+  <a class="back-link" href="{{ request.url_for('login_page').path }}"><span aria-hidden="true">←</span>Ко входу</a>
+  <h1 id="register-title">Регистрация</h1>
+  {% if error %}
+    <p class="form-error auth-error" id="register-error" role="alert">{{ error }}</p>
+  {% endif %}
+  <form class="stack" method="post" action="{{ request.url_for('register').path }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field">
+      <label for="register-user">Имя пользователя</label>
+      <input id="register-user" name="username" autocomplete="username" value="{{ username_value }}"
+             autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" pattern="[A-Za-z0-9_\-]{3,32}"
+             aria-describedby="username-hint{% if error %} register-error{% endif %}" required>
+      <small class="muted" id="username-hint">От 3 до 32 символов. Латинские буквы, цифры, дефис и подчёркивание.</small>
+    </div>
+    <div class="field">
+      <label for="register-password">Пароль</label>
+      <input id="register-password" name="password" type="password" autocomplete="new-password"
+             minlength="8" maxlength="128" aria-describedby="password-hint" required>
+      <small class="muted" id="password-hint">От 8 до 128 символов</small>
+    </div>
+    <button class="button button-primary" type="submit">Зарегистрироваться</button>
+  </form>
+</section>
+{% endblock %}
