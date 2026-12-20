@@ -6,6 +6,7 @@
 - Группа — КМ
 - Тема — трекер привычек «Ритм»
 - Уровень — отлично
+- Приложение — https://ritm-py4-antongrits.onrender.com
 - Репозиторий — https://github.com/antongrits/py4_grits
 
 В сервисе можно вести список привычек, отмечать выполнение, смотреть
@@ -65,10 +66,9 @@ uv run --python 3.13 --isolated --with-requirements requirements.txt python3 -m 
 
 ## Публикация
 
-Для публикации подготовлена конфигурация бесплатного веб-сервиса
-Render в файле `render.yaml`. Публичный адрес приложения появится
-после развертывания. Команда
-сборки — `pip install -r requirements.txt`. Команда запуска —
+«Ритм» опубликован на Render Free. Файл `render.yaml` содержит
+конфигурацию для повторного развертывания. Команда сборки —
+`pip install -r requirements.txt`. Команда запуска —
 `python3 -m uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 
 Переменные окружения задаются в настройках сервиса. Для HTTPS следует
