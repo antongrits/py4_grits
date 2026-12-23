@@ -8,6 +8,7 @@ from .models import SCHEMA
 
 @contextmanager
 def connect(database_path: Path):
+    """Открывает соединение SQLite с проверкой внешних ключей."""
     connection = sqlite3.connect(database_path)
     connection.row_factory = sqlite3.Row
     try:
@@ -19,6 +20,7 @@ def connect(database_path: Path):
 
 
 def initialize(database_path: Path):
+    """Создает таблицы и возвращает постоянный идентификатор базы."""
     with connect(database_path) as connection:
         connection.executescript(SCHEMA)
         connection.execute(
@@ -32,6 +34,7 @@ def initialize(database_path: Path):
 
 
 def add_user(connection, username, password_hash):
+    """Возвращает ID нового пользователя или None, если имя занято."""
     cursor = connection.execute(
         "INSERT INTO users (username, password_hash) VALUES (?, ?) "
         "ON CONFLICT(username) DO NOTHING",
@@ -48,6 +51,7 @@ def find_user(connection, username):
 
 
 def habit_rows(connection, user_id, habit_id=None):
+    """Выбирает привычки владельца с отметками, включая пустые."""
     return connection.execute(
         """
         SELECT habits.id, habits.title, habits.goal, checkins.date
@@ -69,6 +73,7 @@ def add_habit(connection, user_id, title, goal):
 
 
 def change_habit(connection, user_id, habit_id, title=None, goal=None):
+    """Обновляет переданные поля только у привычки владельца."""
     cursor = connection.execute(
         """
         UPDATE habits SET title = coalesce(?, title), goal = coalesce(?, goal)
@@ -95,6 +100,7 @@ def owns_habit(connection, user_id, habit_id):
 
 
 def mark_day(connection, user_id, habit_id, day):
+    """Добавляет отметку владельца, если такой даты еще нет."""
     cursor = connection.execute(
         """
         INSERT INTO checkins (habit_id, date)
@@ -107,6 +113,7 @@ def mark_day(connection, user_id, habit_id, day):
 
 
 def unmark_day(connection, user_id, habit_id, day):
+    """Убирает отметку за день только у привычки владельца."""
     connection.execute(
         """
         DELETE FROM checkins

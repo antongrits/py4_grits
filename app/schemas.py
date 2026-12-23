@@ -25,6 +25,7 @@ Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
 
 
 def parse_iso_date(value):
+    """Принимает дату строго в формате ГГГГ-ММ-ДД."""
     if isinstance(value, str):
         parsed = CalendarDate.fromisoformat(value)
         if parsed.isoformat() == value:
@@ -55,6 +56,7 @@ class HabitUpdate(BaseModel):
 
     @model_validator(mode="after")
     def validate_changes(self):
+        """Отклоняет пустое обновление и явно переданные None."""
         changes = self.model_dump(exclude_unset=True)
         if not changes or None in changes.values():
             raise ValueError("Укажите название, цель или оба поля.")

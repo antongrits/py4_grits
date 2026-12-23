@@ -40,6 +40,7 @@ HabitId = Annotated[int, PathParameter(ge=1, le=2**63 - 1)]
 
 
 def render(request, name, status_code=200, **context):
+    """Передает в шаблон контекст страницы и данные текущей сессии."""
     return templates.TemplateResponse(
         request=request,
         name=name,
@@ -59,6 +60,7 @@ def redirect(request, route, **params):
 
 
 def require_web_user(request: Request):
+    """Возвращает ID вошедшего пользователя или ведет на форму входа."""
     user_id = request.session.get("user_id")
     if user_id is None:
         location = request.url_for("login_page").path
@@ -122,6 +124,7 @@ def login_page(request: Request):
 def login(
     request: Request, username: FormValue = "", password: FormValue = ""
 ):
+    """Проверяет учетные данные и открывает сессию либо показывает ошибку."""
     user = None
     try:
         credentials = Credentials(username=username, password=password)
@@ -155,6 +158,7 @@ def register_page(request: Request):
 def register(
     request: Request, username: FormValue = "", password: FormValue = ""
 ):
+    """Создает аккаунт и открывает сессию после успешной регистрации."""
     try:
         credentials = Credentials(username=username, password=password)
     except ValidationError:
@@ -188,6 +192,7 @@ def logout(request: Request):
 
 @web.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, user_id: WebUser, q: str = ""):
+    """Показывает результаты поиска и сводку по всем привычкам."""
     day = services.today()
     with db.connect(request.app.state.database_path) as connection:
         habits = services.list_habits(connection, user_id, day)
@@ -204,6 +209,7 @@ def dashboard(request: Request, user_id: WebUser, q: str = ""):
 
 
 def habit_form(request, habit=None, values=None, errors=None, status_code=200):
+    """Заполняет форму данными привычки или повторно показывает ввод."""
     if values is None:
         values = (
             {"title": habit.title, "goal": habit.goal}
@@ -222,6 +228,7 @@ def habit_form(request, habit=None, values=None, errors=None, status_code=200):
 
 
 def validate_habit_form(values):
+    """Возвращает проверенные данные или ошибки отдельных полей."""
     try:
         return HabitCreate.model_validate(values), {}
     except ValidationError as error:
@@ -245,6 +252,7 @@ def create_habit(
     title: FormValue = "",
     goal: FormValue = "",
 ):
+    """Сохраняет привычку из формы или показывает ошибки ввода."""
     values = {"title": title, "goal": goal}
     payload, errors = validate_habit_form(values)
     if errors:
@@ -281,6 +289,7 @@ def update_habit(
     title: FormValue = "",
     goal: FormValue = "",
 ):
+    """Сохраняет правки и оставляет введенные значения при ошибке."""
     day = services.today()
     values = {"title": title, "goal": goal}
     payload, errors = validate_habit_form(values)
@@ -342,6 +351,7 @@ def api_list_habits(request: Request, q: str = ""):
 def api_create_habit(
     request: Request, response: Response, payload: HabitCreate
 ):
+    """Создает привычку и возвращает ее адрес в заголовке Location."""
     user_id = request.session["user_id"]
     with db.connect(request.app.state.database_path) as connection:
         habit_id = db.add_habit(
@@ -375,6 +385,7 @@ def api_get_habit(request: Request, habit_id: HabitId):
 def api_update_habit(
     request: Request, habit_id: HabitId, payload: HabitUpdate
 ):
+    """Меняет только поля, переданные в запросе."""
     with db.connect(request.app.state.database_path) as connection:
         return services.update_habit(
             connection,
@@ -428,6 +439,7 @@ def api_mark_day(
     habit_id: HabitId,
     payload: CheckinCreate | None = None,
 ):
+    """Ставит отметку на выбранную дату и различает повторный запрос."""
     today = services.today()
     day = payload.date if payload and payload.date else today
     if day > today:
@@ -454,6 +466,7 @@ def api_unmark_day(request: Request, habit_id: HabitId, checkin_date: IsoDate):
 
 
 def is_api_request(request):
+    """Распознает пути API с учетом префикса приложения."""
     path = request.scope["path"]
     root = request.scope.get("root_path", "")
     if root and path.startswith(root + "/"):
@@ -462,6 +475,7 @@ def is_api_request(request):
 
 
 async def protect_api(request, call_next):
+    """Проверяет готовность базы и сессию перед доступом к API."""
     database_id = request.app.state.database_id
     if database_id is None:
         return JSONResponse(
@@ -484,6 +498,7 @@ async def protect_api(request, call_next):
 
 
 async def habit_not_found(request, error):
+    """Возвращает ошибку в виде HTML для сайта и JSON для API."""
     if is_api_request(request):
         return JSONResponse(
             {"detail": "Привычка не найдена."}, status_code=404
@@ -492,6 +507,7 @@ async def habit_not_found(request, error):
 
 
 async def http_error(request, error):
+    """Формирует перенаправления и ответы об ошибках для сайта и API."""
     if error.status_code == 403 and not is_api_request(request):
         return PlainTextResponse(
             error.detail,
@@ -510,6 +526,7 @@ async def http_error(request, error):
 def create_app(
     database_path: str | Path | None = None, secret_key: str | None = None
 ):
+    """Настраивает приложение с указанной базой и ключом сессии."""
     if database_path is None:
         database_path = (
             os.environ.get("DATABASE_PATH") or APP_DIR.parent / "ritm.db"
@@ -523,6 +540,7 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(application):
+        """Готовит базу и создает демо-аккаунт, если задан пароль."""
         if not secret_key or len(secret_key.strip()) < 32:
             raise RuntimeError(
                 "Укажите SESSION_SECRET длиной не менее 32 символов."
